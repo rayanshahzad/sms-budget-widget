@@ -98,7 +98,7 @@ const monthLine = (st, ctx, label) => HStack({ spacing: 4 },
 const ring = { border: { color: { color: ink, opacity: 0.3 }, width: 1 }, clip: "circle" };
 const spendBtn = (st, a, h) => Button({ action: "spend", args: { a } },
   VStack({ spacing: 0, maxWidth: "infinity", height: h, background: ink, clip: "capsule" },
-      Text("+" + a, { font: 15, weight: "semibold", color: ground, lineLimit: 1 }), Text("SAR", { font: 13, color: { color: ground, opacity: 0.85 }, lineLimit: 1 })));
+      Text("+" + a, { font: 15, weight: "semibold", color: ground, lineLimit: 1 }), Text(CUR, { font: 13, color: { color: ground, opacity: 0.85 }, lineLimit: 1 })));
 const undoBtn = (st, h) => Button({ action: "undo", hidden: st.entries.length === 0 },
   Text("Undo", { font: 13, weight: "semibold", color: ink, lineLimit: 1, width: 64, height: h, border: { color: { color: ink, opacity: 0.3 }, width: 1 }, clip: "capsule" }));
 const padBtn = h => Button({ action: "openPad" },
