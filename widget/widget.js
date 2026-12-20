@@ -264,8 +264,8 @@ widget = {
         VStack({ align: "leading", width: col, maxHeight: "infinity" }, HStack({ spacing: 8, height: 32 }, Spacer({ minLength: 0 }), openLog(), refreshBtn()), monthBlock(ctx, st), Spacer({ minLength: 0 })));
     }
     if (f === "extraLarge") return VStack({ ...base, align: "leading", spacing: 0 },
-      top(ctx, st, 120, W - 136, true, true), Spacer({ minLength: 8 }), buttons(st, AMOUNTS, 36), Spacer({ minLength: 16 }),
-      week(ctx, st, 120), Spacer({ minLength: 16 }), monthBlock(ctx, st), Spacer({ minLength: 0 }));
+      top(ctx, st, 120, W - 136, true, true), Spacer({ minLength: 8 }), buttons(st, AMOUNTS, 36), Spacer({ minLength: 12 }),
+      week(ctx, st, 80), Spacer({ minLength: 12 }), monthBlock(ctx, st), Spacer({ minLength: 0 }));
     return VStack({ ...base, align: "leading", spacing: 0 },
       top(ctx, st, 104, W - 120, false, true), Spacer({ minLength: 8 }), buttons(st, AMOUNTS, 36), Spacer({ minLength: 12 }),
       week(ctx, st, Math.max(24, H - 104 - 8 - 36 - 12 - 82)));
