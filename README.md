@@ -2,7 +2,7 @@
 
 A weekly budget widget for iPhone that logs your card spending from bank text messages into your own Google Sheet. It was built with Claude and runs as a Claude widget on the Home Screen, the Lock Screen and in Control Center.
 
-Made for banks in Saudi Arabia: it reads SAR amounts in English and Arabic texts, including mada, Visa, Apple Pay, SADAD bills, ATM withdrawals, transfers and refunds.
+It is set up for banks in Saudi Arabia (SAR, English and Arabic texts, mada, Visa, Apple Pay, SADAD), and works with other currencies by changing one line. It reads purchases, bills, ATM withdrawals, transfers and refunds.
 
 ## How it works
 
@@ -27,12 +27,13 @@ No app can read your text messages on iOS, so the Shortcuts automation is what f
 
 1. Create a new Google Sheet (go to sheets.new) and name it **Spending log**.
 2. Open **Extensions > Apps Script**. Delete what is there and paste everything from [`apps-script/Code.gs`](apps-script/Code.gs).
-3. Optional: put your name in `OWN_NAMES` as your bank writes it, in capitals, for example `['AHMED']`. Transfers to your own accounts then stay out of your budget.
-4. Save, pick **setup** from the function list and press **Run**. Allow access when Google asks. This makes the Log tab.
-5. Optional: run **testParse** and check the log shows two purchases.
-6. Press **Deploy > New deployment**, choose **Web app**, set **Execute as: Me** and **Who has access: Anyone**, then **Deploy**.
-7. Copy the **Web app URL**. It ends in `/exec`.
-8. Open that URL in Safari. You should see `"status":"ok"`.
+3. If your bank doesn't use SAR, set `CURRENCY` to how your bank writes it, for example `['USD', '$']`, `['AED', 'Dhs']` or `['PKR', 'Rs']`.
+4. Optional: put your name in `OWN_NAMES` as your bank writes it, in capitals, for example `['AHMED']`. Transfers to your own accounts then stay out of your budget.
+5. Save, pick **setup** from the function list and press **Run**. Allow access when Google asks. This makes the Log tab.
+6. Optional: run **testParse** and check the log shows two purchases.
+7. Press **Deploy > New deployment**, choose **Web app**, set **Execute as: Me** and **Who has access: Anyone**, then **Deploy**.
+8. Copy the **Web app URL**. It ends in `/exec`.
+9. Open that URL in Safari. You should see `"status":"ok"`.
 
 Keep this URL private. Anyone who has it can read and add rows to your log.
 
@@ -43,7 +44,7 @@ If you change the script later, use **Deploy > Manage deployments > Edit > Versi
 In the **Shortcuts** app, go to **Automation > New Automation > Message**.
 
 1. Leave **Sender** empty (many banks text from a name, not a number).
-2. Set **Message Contains** to `SAR`. If your bank writes ريال, make a second automation for that.
+2. Set **Message Contains** to the currency word in your bank's texts, such as `SAR`, `USD` or `PKR`. If your bank writes ريال, make a second automation for that.
 3. Choose **Run Immediately**.
 4. Add **Get Current Location** (optional, saves a map link with each spend).
 5. Add **Get Contents of URL** with your `/exec` URL. Open its options:
@@ -114,13 +115,14 @@ If a real purchase lands on the Other tab as **Unclear**, open an issue with the
 In `widget/widget.js`:
 
 * `START_MONTHLY`: your monthly budget (2000 by default). The weekly budget is this times 12 over 52.
-* `CUR`: the currency shown.
+* `CUR`: the currency shown on the widget, such as `"USD"`.
 * `AMOUNTS`: the quick spend buttons.
 * `WEEK_START`: 0 for Sunday, 1 for Monday.
 * `SHEET_TZ_HOURS`: your time zone's offset from UTC (3 for Saudi Arabia).
 
 In `apps-script/Code.gs`:
 
+* `CURRENCY`: how your bank writes its currency.
 * `TZ`: your time zone.
 * `OWN_NAMES`: your name for transfers between your own accounts.
 

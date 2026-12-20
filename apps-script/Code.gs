@@ -7,6 +7,10 @@ var TZ = 'Asia/Riyadh';   // the time zone of the sheet and of your bank texts
 var DEDUPE_MINUTES = 15;  // the same amount from two sources within this time counts once
 var KEEP_DAYS = 45;       // how far back the widget reads
 
+// How your bank writes its currency, as words or symbols. Examples: ['USD', '$'], ['AED', 'Dhs'], ['PKR', 'Rs'], ['GBP', '£'], ['EUR', '€'].
+// Use one of these words as "Message Contains" in the Shortcuts automation too.
+var CURRENCY = ['SAR', 'SR', 'S.R', 'ريال', 'ر.س'];
+
 // Transfers to these names are moves between your own accounts: they go to the Other tab, not the budget.
 // Put your name as your bank writes it, in capitals, for example ['AHMED'].
 var OWN_NAMES = [];
@@ -16,7 +20,7 @@ function setup() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   ss.setSpreadsheetTimeZone(TZ);
   var sheet = ss.getSheetByName('Log') || ss.getSheets()[0].setName('Log');
-  if (sheet.getLastRow() === 0) sheet.appendRow(['When', 'Amount (SAR)', 'Store', 'Source', 'Location', 'Note']);
+  if (sheet.getLastRow() === 0) sheet.appendRow(['When', 'Amount', 'Store', 'Source', 'Location', 'Note']);
   sheet.setFrozenRows(1);
   sheet.getRange('A1:F1').setFontWeight('bold');
   sheet.getRange('A2:A').setNumberFormat('yyyy-mm-dd hh:mm:ss');
@@ -83,9 +87,12 @@ function parseSms(text) {
   if (/\b(OTP|one[ -]?time|verification code|passcode|activation code)\b|رمز التحقق|كلمة المرور|رمز التفعيل/i.test(t)) return null;
   if (!/\b(card|iban|account|acct|balance|mada|visa|master ?card|pos|atm|sadad|purchase|transfer)\b|\*+\d{2,4}|\(\d{4}\)|بطاقة|حساب|رصيد|مدى|سداد|تحويل|شراء/i.test(t)) return null;
 
+  var cur = '(?:' + CURRENCY.map(function (c) { return c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')';
+  var num = '([\\d,]+(?:\\.\\d+)?)';
   var amount = NaN;
-  var m = t.match(/\bAmount\s*:?\s*(?:SAR|SR)?\s*([\d,]+(?:\.\d+)?)/i) || t.match(/\b(?:SAR|SR|S\.R\.?)\s*([\d,]+(?:\.\d+)?)/i)
-       || t.match(/([\d,]+(?:\.\d+)?)\s*(?:SAR|SR|ريال|ر\.س)/i) || t.match(/(?:مبلغ|بمبلغ)\s*:?\s*([\d,]+(?:\.\d+)?)/);
+  var m = t.match(new RegExp('\\bAmount\\s*:?\\s*(?:' + cur + '\\.?)?\\s*' + num, 'i'))
+       || t.match(new RegExp('(?:^|[^A-Za-z])' + cur + '\\.?\\s*' + num, 'i'))
+       || t.match(new RegExp(num + '\\s*' + cur + '(?![A-Za-z])', 'i')) || t.match(/(?:مبلغ|بمبلغ)\s*:?\s*([\d,]+(?:\.\d+)?)/);
   if (m) amount = toNumber(m[1]);
   if (!(amount > 0)) return null;
 
@@ -93,8 +100,8 @@ function parseSms(text) {
   var d = t.match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
   if (d) when = Utilities.parseDate(d[1] + '-' + d[2] + '-' + d[3] + ' ' + d[4] + ':' + d[5] + ':' + (d[6] || '00'), TZ, 'yyyy-MM-dd HH:mm:ss');
   var find = function (re) { var x = t.match(re); return x ? x[1].replace(/[.\s]+$/, '').trim().slice(0, 60) : ''; };
-  var stop = '(?=\\s+(?:for|on|with|amount|balance|iban|account|from|to|SAR|SR|card|date|via|fees?|ref)\\b|\\s+\\d{4}-\\d{2}-\\d{2}|[,;]|$)';
-  var at = find(/\bused at (.+?) for (?:SAR|SR)/i) || find(new RegExp('\\b(?:at|merchant|from merchant)\\s*:?\\s+(.+?)' + stop, 'i'))
+  var stop = '(?=\\s+(?:(?:for|on|with|amount|balance|iban|account|from|to|card|date|via|fees?|ref)\\b|' + cur + ')|\\s+\\d{4}-\\d{2}-\\d{2}|[,;]|$)';
+  var at = find(new RegExp('\\bused at (.+?) for ' + cur, 'i')) || find(new RegExp('\\b(?:at|merchant|from merchant)\\s*:?\\s+(.+?)' + stop, 'i'))
         || find(/(?:لدى|من)\s*:?\s*(.+?)(?=\s+(?:بمبلغ|مبلغ|في|بطاقة)(?:\s|$)|[،,;]|$)/);
   var to = find(new RegExp('\\bto\\s*:?\\s+(.+?)' + stop, 'i')) || find(/(?:إلى|الى|المستفيد)\s*:?\s*(.+?)(?=\s+(?:بمبلغ|مبلغ|في|آيبان|حساب)(?:\s|$)|[،,;]|$)/);
   var biller = find(new RegExp('\\b(?:biller|service provider|company)\\s*:?\\s+(.+?)' + stop, 'i'));
@@ -109,7 +116,8 @@ function parseSms(text) {
     var own = OWN_NAMES.some(function (n) { return to.toUpperCase().indexOf(n.toUpperCase()) >= 0; });
     return r(own ? 'Own transfer' : 'Transfer', to, !own);
   }
-  if (/\b(purchase|used at|spent|paid|payment at|pos|online)\b|شراء|مدى|عملية/i.test(t)) return r('Purchase', at, true);
+  var withStore = find(new RegExp('\\bwith\\s+(?!(?:your|card|account|mada|visa)\\b)(.+?)' + stop, 'i'));
+  if (/\b(purchase|used|spent|paid|payment at|pos|online|transaction|debited|charged)\b|شراء|مدى|عملية/i.test(t)) return r('Purchase', at || withStore, true);
   return r('Unclear', at || to, false);
 }
 
@@ -131,7 +139,7 @@ function logOther(spend, text) {
   var other = ss.getSheetByName('Other');
   if (!other) {
     other = ss.insertSheet('Other');
-    other.appendRow(['When', 'Amount (SAR)', 'Kind', 'From or to', 'Text']);
+    other.appendRow(['When', 'Amount', 'Kind', 'From or to', 'Text']);
     other.setFrozenRows(1);
     other.getRange('A1:E1').setFontWeight('bold');
     other.getRange('A2:A').setNumberFormat('yyyy-mm-dd hh:mm:ss');
